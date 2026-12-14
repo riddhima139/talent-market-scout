@@ -2,6 +2,9 @@
 
 An evidence-backed, human-in-the-loop (HITL) AI agent built with **LangGraph**, **LangChain**, **Google Gemini / OpenAI**, **Adzuna Jobs API**, **Pydantic**, **Plotly**, and **Streamlit** to analyze live talent markets and generate structured **Talent Market Briefs** (JSON & Markdown).
 
+- **Live Deployed App:** https://talent-market-scout-gdwzpghhaoraksqzmhxgjl.streamlit.app/
+- **Public Repository:** https://github.com/riddhima139/talent-market-scout
+
 ---
 
 ## Key Features

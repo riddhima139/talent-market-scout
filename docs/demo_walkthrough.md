@@ -2,7 +2,7 @@
 
 ## Setup Before Recording
 1. Ensure `.env` has valid `GEMINI_API_KEY` (or `OPENAI_API_KEY`), `ADZUNA_APP_ID`, and `ADZUNA_APP_KEY`.
-2. Start Streamlit: `streamlit run app.py` (open `http://localhost:8501`).
+2. Start Streamlit locally (`streamlit run app.py` → `http://localhost:8501`) or open the live deployment: https://talent-market-scout-gdwzpghhaoraksqzmhxgjl.streamlit.app/
 
 ---
 
