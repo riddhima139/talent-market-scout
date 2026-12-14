@@ -20,7 +20,7 @@ Talent Market Scout AI is structured into four decoupled layers:
 
 ## 2. Human-in-the-Loop (HITL)
 
-When `assess_clarity_node` flags ambiguity (e.g., `"Engineer"` in `"Texas"`), `route_after_clarity` routes to `clarification_node`, which invokes `langgraph.types.interrupt({"questions": ..., "reasoning": ...})`. `MemorySaver` snapshots the exact `AgentState` under `thread_id`, and Streamlit renders an inline clarification form. Submitting answers calls `graph.stream(Command(resume=answers), config={"configurable": {"thread_id": thread_id}})`, resuming from `clarification_node` with `_normalize_answers()` preserving exact question keys and flagging vague/non-specific responses.
+When `assess_clarity_node` flags ambiguity (e.g., `"Engineer"` in `"Texas"`), `route_after_clarity` routes to `clarification_node`, which invokes `langgraph.types.interrupt({"questions": ..., "reasoning": ...})`. `MemorySaver` snapshots the exact `AgentState` under `thread_id`, and Streamlit renders an inline clarification form. Submitting answers calls `graph.stream(Command(resume=answers), config={"configurable": {"thread_id": thread_id}})`, resuming from `clarification_node` with `_normalize_answers()` preserving exact question keys and flagging vague/non-specific responses. Optionally, `require_plan_approval=True` triggers a second `interrupt()` at `plan_approval_node` so users can edit keywords, country, or target volume before fetching.
 
 ---
 
@@ -36,6 +36,7 @@ When `assess_clarity_node` flags ambiguity (e.g., `"Engineer"` in `"Texas"`), `r
 | **Missing, hourly, or multi-currency salaries** | `0` pulling down median, unscaled hourly pay, or guessed FX | Non-positive salaries are excluded; `_infer_salary_period()` tags hourly/daily/monthly pay for annualization; non-matching currencies are excluded or reported natively without invented FX. |
 | **>200 postings / repeated skills in one ad** | Context overflow or inflated counts | LangGraph `Send` fans out 50-posting batches; `merge_skill_batches()` uses `skill -> set[posting_id]`; salary stats merge raw observations. |
 | **Malformed LLM output or overconfident/invented claims** | Schema errors or `"High"` confidence on thin data | `_invoke_structured_with_retry()` repairs/falls back across Gemini/OpenAI; `ground_report_to_analysis()` enforces sample-size confidence thresholds and observed-only skills; `build_fallback_report()` guarantees valid output. |
+| **Truncated Adzuna snippets & unlabeled hourly rates** *(residual limitation)* | Skills lower in full JDs can be missed; rare unlabeled pay rates stay unscaled | Documented transparently in `run_notes` and `README.md`; conservative numeric checks prevent false 2080× scaling on ambiguous text. |
 
 ---
 
@@ -43,5 +44,5 @@ When `assess_clarity_node` flags ambiguity (e.g., `"Engineer"` in `"Texas"`), `r
 
 - **Full Job Description Enrichment:** Fetch full posting pages or integrate a second jobs source (e.g., Greenhouse/Lever/USAJobs) to overcome Adzuna's ~500-character description snippet truncation.
 - **Persistent Checkpointing & Storage:** Swap `MemorySaver` and `InMemoryStore` for `PostgresSaver` / `SqliteSaver` so paused threads and user preferences survive server restarts.
-- **Public Cloud Deployment:** Deploy the Streamlit dashboard with cloud secrets for instant remote evaluation.
+- **Live FX & Multi-Currency Benchmarking:** Integrate an auditable exchange-rate feed (dated and cited in `run_notes`) for cross-border role comparisons.
 - **Supply-Side Signal Integration:** Pair job-ad demand volume with candidate supply benchmarks so `HiringOutlook` reflects true market tightness rather than demand alone.
