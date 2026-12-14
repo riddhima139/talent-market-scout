@@ -66,19 +66,39 @@ class Settings:
         )
 
 
+def _get_config_value(key: str, default: str = "") -> str:
+    """Read a configuration value from environment variables, falling back to Streamlit secrets."""
+    env_val = os.getenv(key)
+    if env_val is not None and env_val.strip():
+        return env_val.strip()
+
+    try:
+        import streamlit as st
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+
+        if get_script_run_ctx() is not None:
+            secret_val = st.secrets.get(key)
+            if secret_val is not None and str(secret_val).strip():
+                return str(secret_val).strip()
+    except Exception:
+        pass
+
+    return default
+
+
 def load_settings() -> Settings:
-    """Load and return application settings from environment variables."""
+    """Load and return application settings from environment variables or Streamlit secrets."""
     load_dotenv(override=True)
-    gemini_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+    gemini_key = _get_config_value("GEMINI_API_KEY") or _get_config_value("GOOGLE_API_KEY")
     return Settings(
-        llm_provider=os.getenv("LLM_PROVIDER", "").strip().lower(),
+        llm_provider=_get_config_value("LLM_PROVIDER").lower(),
         gemini_api_key=gemini_key,
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
-        openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(),
-        openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip() or "gpt-4o-mini",
-        adzuna_app_id=os.getenv("ADZUNA_APP_ID", "").strip(),
-        adzuna_app_key=os.getenv("ADZUNA_APP_KEY", "").strip(),
-        log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper() or "INFO",
+        gemini_model=_get_config_value("GEMINI_MODEL", "gemini-3.5-flash-lite") or "gemini-3.5-flash-lite",
+        openai_api_key=_get_config_value("OPENAI_API_KEY"),
+        openai_model=_get_config_value("OPENAI_MODEL", "gpt-4o-mini") or "gpt-4o-mini",
+        adzuna_app_id=_get_config_value("ADZUNA_APP_ID"),
+        adzuna_app_key=_get_config_value("ADZUNA_APP_KEY"),
+        log_level=_get_config_value("LOG_LEVEL", "INFO").upper() or "INFO",
     )
 
 
