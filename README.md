@@ -1,10 +1,37 @@
+<div align="center">
+
 # Talent Market Scout AI
 
-**Turn hiring requests into evidence-backed talent market intelligence.**
+### From hiring intent to evidence-backed market intelligence
 
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![LangGraph](https://img.shields.io/badge/LangGraph-Agent_Orchestration-16803C) ![LangChain](https://img.shields.io/badge/LangChain-Tool_Calling-176B87) ![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?logo=streamlit&logoColor=white) ![Pydantic](https://img.shields.io/badge/Pydantic-Structured_Output-E92063)
+A human-in-the-loop AI research agent for demand, compensation, skills and hiring recommendations — powered by real job postings.
 
-[**Live application**](https://talent-market-scout-gdwzpghhaoraksqzmhxgjl.streamlit.app/) · [**Video demonstration**](https://drive.google.com/file/d/1eaGSZtB-_1ulMgaOmcpmDo5IDu1wrijX/view?usp=sharing) · [Quick start](#quick-start) · [Architecture](#architecture) · [Sample runs](#sample-runs) · [Technical write-up](docs/architecture_and_failures.md)
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-Stateful_Agents-16803C?style=flat-square)
+![LangChain](https://img.shields.io/badge/LangChain-Tool_Calling-176B87?style=flat-square)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-E92063?style=flat-square)
+![Adzuna](https://img.shields.io/badge/Data-Adzuna-334155?style=flat-square)
+
+[![Launch live app](https://img.shields.io/badge/Launch-Live_Application-16803C?style=for-the-badge&logo=streamlit&logoColor=white)](https://talent-market-scout-gdwzpghhaoraksqzmhxgjl.streamlit.app/)
+[![Watch demo](https://img.shields.io/badge/Watch-Video_Demo-2563EB?style=for-the-badge&logo=googledrive&logoColor=white)](https://drive.google.com/file/d/1eaGSZtB-_1ulMgaOmcpmDo5IDu1wrijX/view?usp=sharing)
+
+[Quick start](#quick-start) · [Architecture](#architecture) · [Sample runs](#sample-runs) · [Technical write-up](docs/architecture_and_failures.md)
+
+</div>
+
+---
+
+## Explore the project
+
+| Start here | Explore the engineering |
+|---|---|
+| [Overview](#overview) | [Graph architecture](#architecture) |
+| [Key features](#key-features) | [Evidence and methodology](#evidence-and-analytical-methodology) |
+| [Project demonstration](#project-demonstration) | [Structured output](#prompting-and-structured-output) |
+| [Sample runs](#sample-runs) | [Failure handling](#robustness-and-failure-handling) |
+| [Quick start](#quick-start) | [Testing](#testing-and-reviewer-walkthrough) |
+| [Repository structure](#repository-structure) | [Known limitations](#known-limitations-and-next-steps) |
 
 ## Overview
 
@@ -21,11 +48,25 @@ Rather than relying on an LLM to invent market statistics, the workflow separate
 | Hiring outlook | Directional assessment with an explanation |
 | Reporting | Downloadable JSON and Markdown, including run notes |
 
+## Key features
+
+| Agent intelligence | Engineering reliability |
+|---|---|
+| Adaptive clarification before retrieval | Typed state and explicit conditional edges |
+| Optional human approval of search plans | Checkpointed interruption and resumption |
+| Real job search through model-bound tools | Deduplication and bounded search broadening |
+| Interactive Streamlit dashboard | Parallel skill extraction using `Send` |
+| Evidence-aware JSON and Markdown reports | Structured-output repair and provider fallback |
+| User preference memory | Deterministic reporting fallback |
+
 ## Project demonstration
 
 [![Watch the project demonstration](https://img.shields.io/badge/Watch-Project_Demonstration-4285F4?logo=googledrive&logoColor=white)](https://drive.google.com/file/d/1eaGSZtB-_1ulMgaOmcpmDo5IDu1wrijX/view?usp=sharing)
 
 Watch the [complete project video demonstration](https://drive.google.com/file/d/1eaGSZtB-_1ulMgaOmcpmDo5IDu1wrijX/view?usp=sharing) for a walkthrough of the Talent Market Scout AI project.
+
+> [!TIP]
+> Start with the video or the live application. To inspect the output without API credentials, open the [saved sample reports](#sample-runs).
 
 ## Quick start
 
@@ -78,7 +119,10 @@ Edit `.env` using the supplied [.env.example](.env.example) template. Select a p
 | `ADZUNA_APP_KEY` | Adzuna application secret |
 | `LOG_LEVEL` | Logging verbosity; template uses `INFO` |
 
-Keep unused provider credentials empty rather than leaving placeholder keys. Never commit `.env` or real credentials. External API quotas and charges may apply.
+Keep unused provider credentials empty rather than leaving placeholder keys.
+
+> [!IMPORTANT]
+> Never commit `.env` or real credentials. External API quotas and charges may apply.
 
 ### 3. Launch the dashboard
 
@@ -121,9 +165,21 @@ flowchart TD
     W --> M
     M --> R[Structured report]
     R --> E
-```
+    classDef human fill:#fef3c7,stroke:#b45309,color:#78350f
+    classDef decision fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef analysis fill:#dcfce7,stroke:#15803d,color:#14532d
+    class H,A human
+    class C,K decision
+    class T,W,M,R analysis
+``` 
+
+*Amber: human review · Blue: routing decisions · Green: analysis and reporting.*
 
 ### Graph nodes
+
+<details>
+<summary><b>Expand all 12 graph nodes and their responsibilities</b></summary>
+
 
 | Node in `agent/nodes.py` | Responsibility |
 |---|---|
@@ -140,9 +196,15 @@ flowchart TD
 | `analysis_node` | Aggregate market statistics and skill evidence |
 | `report_node` | Produce and ground the structured market brief |
 
+</details>
+
 ### Typed state
 
 [`agent/state.py`](agent/state.py) defines the shared `AgentState` using `TypedDict`.
+
+<details>
+<summary><b>Expand the state schema and reducers</b></summary>
+
 
 | Field | Responsibility |
 |---|---|
@@ -164,6 +226,8 @@ flowchart TD
 | `final_report`, `markdown_report` | Structured and readable deliverables |
 | `error_messages`, `run_notes` | Diagnostics, assumptions and execution history |
 
+</details>
+
 ### Routing and human-in-the-loop
 
 [`agent/graph.py`](agent/graph.py) defines explicit routing functions for input validation, clarity, plan approval and posting sufficiency. A separate conditional dispatch fans out analysis work.
@@ -173,6 +237,27 @@ flowchart TD
 - Optional plan approval gives users control before external retrieval.
 - The documented search target is at least 15 unique postings, with no more than two broadening retries. An upstream failure with no results can bypass futile broadening.
 - `InMemoryStore` supports user preferences across runs within the same process. This is distinct from thread checkpointing and is not durable across server restarts.
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant UI as Streamlit
+    participant G as LangGraph
+    participant C as MemorySaver
+    U->>UI: Engineer, Texas
+    UI->>G: Invoke with thread_id
+    G->>C: Checkpoint state at interrupt
+    G-->>UI: Clarifying questions
+    UI-->>U: Request discipline and city
+    U->>UI: Software Engineer, Austin
+    UI->>G: Command(resume=answers), same thread_id
+    G->>C: Restore checkpoint
+    G->>G: Resolve scope, plan, fetch, analyze
+    G-->>UI: Structured market brief
+    UI-->>U: Display and export report
+```
+
+*Conceptual sequence for the ambiguous-request path, with optional plan approval omitted.*
 
 ### Tool calling and parallel processing
 
@@ -225,7 +310,16 @@ The reporting layer applies confidence rules and checks salary and skill recomme
 
 ## Sample runs
 
-The following are saved repository results, not a live market forecast. Fresh API runs may differ.
+> [!NOTE]
+> These are saved repository results, not a live market forecast. Fresh API runs may differ.
+
+| Direct execution | Human-in-the-loop execution |
+| :---: | :---: |
+| **27 postings** | **15 postings** |
+| Data Analyst · Bangalore | Software Engineer · Austin |
+| No clarification required | Two clarification questions |
+| [Read brief](samples/test_a_clear_report.md) | [Read brief](samples/test_b_ambiguous_report.md) |
+
 
 | Metric | Clear request | Ambiguous request |
 |---|---|---|
@@ -282,6 +376,20 @@ talent-market-scout/
 └── requirements.txt      # Dependencies
 ```
 
+## Implementation map
+
+| Capability | Source to inspect |
+|---|---|
+| Typed graph and conditional routing | [graph.py](agent/graph.py) · [state.py](agent/state.py) |
+| Clarification, plan approval and batch dispatch | [nodes.py](agent/nodes.py) |
+| Model-bound jobs tool | [jobs_api.py](tools/jobs_api.py) |
+| Prompt design and Pydantic contracts | [prompts.py](agent/prompts.py) · [schemas.py](agent/schemas.py) |
+| Confidence and report fallback | [report_generator.py](services/report_generator.py) |
+| User interface | [app.py](app.py) · [ui/](ui/) |
+| Reproducible examples | [samples/](samples/) · [demo_runs.py](demo_runs.py) |
+| Automated verification | [tests/](tests/) |
+| Engineering rationale | [Technical write-up](docs/architecture_and_failures.md) |
+
 ## Testing and reviewer walkthrough
 
 Run `python -m pytest -v` from the repository root. The [`tests/`](tests/) directory is the source of truth for automated coverage; live provider behavior should also be exercised separately.
@@ -297,6 +405,9 @@ For a quick functional review:
 See the [walkthrough script](docs/demo_walkthrough.md) and [architecture and failure-mode write-up](docs/architecture_and_failures.md) for design context.
 
 ## Known limitations and next steps
+
+> [!WARNING]
+> Job postings measure advertised demand, not candidate supply. Salary estimates and confidence labels must be interpreted with their evidence coverage.
 
 - **Coverage:** Adzuna is a sample of advertised jobs, not a census of all vacancies. Query scope, pagination and provider coverage influence counts.
 - **Skills:** Truncated descriptions and imperfect extraction can miss requirements or introduce false positives.
@@ -315,3 +426,13 @@ Python · LangGraph · LangChain · Google Gemini / OpenAI · Adzuna Jobs API ·
 ## Security and responsible use
 
 Use environment variables for credentials and keep secret files out of version control. Treat job advertisement text as external, untrusted data. Review the generated evidence and limitations before sharing recommendations with clients. This tool supports hiring research; it does not guarantee compensation levels or hiring outcomes.
+
+---
+
+<div align="center">
+
+**Talent Market Scout AI** · Evidence first, recommendations second.
+
+[Back to top](#talent-market-scout-ai) · [Live application](https://talent-market-scout-gdwzpghhaoraksqzmhxgjl.streamlit.app/) · [Video demonstration](https://drive.google.com/file/d/1eaGSZtB-_1ulMgaOmcpmDo5IDu1wrijX/view?usp=sharing)
+
+</div>
