@@ -22,6 +22,16 @@ A human-in-the-loop AI research agent for demand, compensation, skills and hirin
 
 ---
 
+## Start here
+
+| Explore | What to look for |
+|---|---|
+| [Live application](https://talent-market-scout-gdwzpghhaoraksqzmhxgjl.streamlit.app/) | Submit a hiring request and inspect the resulting brief |
+| [Video walkthrough](https://drive.google.com/file/d/1eaGSZtB-_1ulMgaOmcpmDo5IDu1wrijX/view?usp=sharing) | See the complete project demonstration |
+| [Clear request](samples/test_a_clear_report.md) · [Ambiguous request](samples/test_b_ambiguous_report.md) | Compare direct execution with human clarification |
+| [Technical write-up](docs/architecture_and_failures.md) | Understand architectural choices and failure modes |
+| [Run locally](#quick-start) | Reproduce the workflow with your own credentials |
+
 ## Explore the project
 
 | Start here | Explore the engineering |
@@ -61,9 +71,7 @@ Rather than relying on an LLM to invent market statistics, the workflow separate
 
 ## Project demonstration
 
-[![Watch the project demonstration](https://img.shields.io/badge/Watch-Project_Demonstration-4285F4?logo=googledrive&logoColor=white)](https://drive.google.com/file/d/1eaGSZtB-_1ulMgaOmcpmDo5IDu1wrijX/view?usp=sharing)
-
-Watch the [complete project video demonstration](https://drive.google.com/file/d/1eaGSZtB-_1ulMgaOmcpmDo5IDu1wrijX/view?usp=sharing) for a walkthrough of the Talent Market Scout AI project.
+Watch the [complete project video demonstration](https://drive.google.com/file/d/1eaGSZtB-_1ulMgaOmcpmDo5IDu1wrijX/view?usp=sharing), or follow the [reviewer walkthrough](#testing-and-reviewer-walkthrough) to exercise the agent yourself.
 
 > [!TIP]
 > Start with the video or the live application. To inspect the output without API credentials, open the [saved sample reports](#sample-runs).
@@ -171,9 +179,20 @@ flowchart TD
     class H,A human
     class C,K decision
     class T,W,M,R analysis
-``` 
+```
 
 *Amber: human review · Blue: routing decisions · Green: analysis and reporting.*
+
+### Design decisions and trade-offs
+
+| Decision | Rationale | Trade-off |
+|---|---|---|
+| Explicit state graph instead of an unrestricted agent loop | Makes routing, retry limits and human review inspectable | Additional orchestration code |
+| Clarify before retrieval | Reduces irrelevant searches and wasted API calls | Ambiguous requests require user interaction |
+| Separate numerical aggregation from LLM synthesis | Keeps market statistics tied to collected data | Extraction and interpretation can still be imperfect |
+| Parallel batches of 50 | Bounds individual skill-extraction workloads | Additional model calls and merge logic |
+| Pydantic contracts and deterministic fallback | Preserves a usable report when model formatting fails | Fallback prose may be less nuanced |
+| In-memory checkpoints and preference store | Simplifies local execution and demonstration | State is lost when the process restarts |
 
 ### Graph nodes
 
@@ -288,6 +307,10 @@ Confidence is an evidence-volume heuristic enforced by Python in [`services/repo
 
 These thresholds balance usability against overconfidence in small samples. Supporting counts should refer to the actual claim, not automatically to the entire dataset. Evidence quality and representativeness remain separate considerations.
 
+### Reading the evidence correctly
+
+For example, the saved Bangalore run contains 27 analyzed postings, of which four mention SQL. The observed SQL frequency is therefore 4/27 (14.8%), not 27 supporting postings. Likewise, salary availability is not necessarily employer disclosure: the Austin sample includes 11 predicted salary entries. These distinctions matter when interpreting confidence labels and compensation recommendations.
+
 ### Hiring outlook
 
 The report schema permits `Favourable`, `Competitive` or `Hard to fill`. The deterministic fallback uses posting volume and compensation coverage: fewer than 10 postings is classified as Hard to fill; at least 30 postings with sufficient disclosure (35% or higher, or unavailable disclosure metric) is classified as Favourable; other cases are Competitive. These are directional heuristics, not measurements of candidate availability or time-to-hire. Zero results may reflect API coverage or restrictive filters rather than genuine talent scarcity.
@@ -390,6 +413,23 @@ talent-market-scout/
 | Automated verification | [tests/](tests/) |
 | Engineering rationale | [Technical write-up](docs/architecture_and_failures.md) |
 
+## Requirement-to-implementation checklist
+
+This is a navigation aid for reviewing the implementation, not a claim of independently certified test results.
+
+| Requirement | Implementation evidence |
+|---|---|
+| Typed StateGraph and conditional edges | [Graph](agent/graph.py), [state](agent/state.py), [architecture](#architecture) |
+| Clarification interrupt and same-thread resume | [Nodes](agent/nodes.py), [application](app.py), [ambiguous sample](samples/test_b_ambiguous_report.md) |
+| Checkpointing | [Graph construction](agent/graph.py) |
+| Model-bound jobs API tool | [Adzuna integration](tools/jobs_api.py), [nodes](agent/nodes.py) |
+| Bounded search broadening | [Routing](agent/graph.py), [nodes](agent/nodes.py) |
+| Batched analysis and structured brief | [Nodes](agent/nodes.py), [schemas](agent/schemas.py), [report generator](services/report_generator.py) |
+| Clear and ambiguous examples in both formats | [Saved sample runs](#sample-runs) |
+| Optional approval, parallel dispatch and preference memory | [Graph](agent/graph.py), [nodes](agent/nodes.py) |
+| Setup and configuration | [Quick start](#quick-start), [.env.example](.env.example) |
+| Design rationale and demonstration | [Write-up](docs/architecture_and_failures.md), [video](https://drive.google.com/file/d/1eaGSZtB-_1ulMgaOmcpmDo5IDu1wrijX/view?usp=sharing) |
+
 ## Testing and reviewer walkthrough
 
 Run `python -m pytest -v` from the repository root. The [`tests/`](tests/) directory is the source of truth for automated coverage; live provider behavior should also be exercised separately.
@@ -403,6 +443,20 @@ For a quick functional review:
 5. Review a sparse-data or API-failure scenario and confirm that uncertainty is visible.
 
 See the [walkthrough script](docs/demo_walkthrough.md) and [architecture and failure-mode write-up](docs/architecture_and_failures.md) for design context.
+
+### Expected behavior to verify
+
+| Input or condition | Expected behavior |
+|---|---|
+| Data Analyst, Bangalore | Direct planning without clarification |
+| Engineer, Texas | Pause for discipline and city; resume with answers |
+| Plan approval enabled | Pause before fetching jobs |
+| Insufficient relevant results | No more than two search-broadening attempts |
+| More than 200 postings | Multiple skill-extraction batches merged by posting ID |
+| Fewer than three usable salary observations | No numerical salary recommendation |
+| Malformed model output | Repair or fallback to a structured report |
+
+These are acceptance checks for a reviewer to execute, not recorded test-pass results.
 
 ## Known limitations and next steps
 
